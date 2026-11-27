@@ -11,6 +11,82 @@
       "textures": [
         "Texture.default"
       ]
+    },
+    "controller.render.skyhawk.nav_left": {
+      "geometry": "Geometry.lights",
+      "materials": [
+        {
+          "*": "Material.lights"
+        }
+      ],
+      "textures": [
+        "Texture.light_green"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "nav_left": "q.time_of_day >= 0.75 || q.time_of_day < 0.25"
+        }
+      ]
+    },
+    "controller.render.skyhawk.nav_right": {
+      "geometry": "Geometry.lights",
+      "materials": [
+        {
+          "*": "Material.lights"
+        }
+      ],
+      "textures": [
+        "Texture.light_red"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "nav_right": "q.time_of_day >= 0.75 || q.time_of_day < 0.25"
+        }
+      ]
+    },
+    "controller.render.skyhawk.nav_tail": {
+      "geometry": "Geometry.lights",
+      "materials": [
+        {
+          "*": "Material.lights"
+        }
+      ],
+      "textures": [
+        "Texture.light_white"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "nav_tail": "q.time_of_day >= 0.75 || q.time_of_day < 0.25"
+        }
+      ]
+    },
+    "controller.render.skyhawk.beacon": {
+      "geometry": "Geometry.lights",
+      "materials": [
+        {
+          "*": "Material.lights"
+        }
+      ],
+      "textures": [
+        "Texture.light_red"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "beacon": "math.mod(q.life_time, 1.2) < 0.25"
+        }
+      ]
     }
   }
 }

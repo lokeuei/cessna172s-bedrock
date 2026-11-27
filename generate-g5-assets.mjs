@@ -26,7 +26,7 @@ const altitude=img(54,3996);rect(altitude,0,0,54,3996,C.tape);
 for(let v=-1000;v<=20000;v+=100){const y=108+(20000-v)*.18;line(altitude,0,y,6,y,C.white);text(altitude,v,9,y-3,1);}
 save('altitude_strip',altitude);
 const readout=img(54,23);rect(readout,0,0,54,23,C.black);save('readout',readout);
-const bezel=img(272,304);rect(bezel,0,0,272,304,C.black);rect(bezel,3,3,266,298,[43,46,51,255]);rect(bezel,8,8,256,288,C.black);text(bezel,'SKYHAWK G5',96,13);text(bezel,'2.8.5',16,284,1);save('bezel',bezel);
+const bezel=img(272,304);rect(bezel,0,0,272,304,C.black);rect(bezel,3,3,266,298,[43,46,51,255]);rect(bezel,8,8,256,288,C.black);text(bezel,'SKYHAWK G5',96,13);text(bezel,'v2.8.8',16,284,1);save('bezel',bezel);
 const reference=img(240,216);line(reference,80,108,101,108,[255,224,39,255]);line(reference,101,108,120,119,[255,224,39,255]);line(reference,120,119,139,108,[255,224,39,255]);line(reference,139,108,160,108,[255,224,39,255]);save('reference',reference);
 
 for(let i=0;i<10;i++)fs.copyFileSync(out+'roll_0'+i+'.png',out+'roll_'+i+'.png');

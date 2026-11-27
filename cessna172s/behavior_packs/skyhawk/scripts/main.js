@@ -5,6 +5,7 @@ import { createFlightState, stepFlight, wrap } from './flight.js';
 import { synchronizeMotion, applyFlightMotion } from './motion.js';
 import {ensureAirportHome,registerAirportControls} from './airport.js';
 import {startFlightDisplay,stopFlightDisplay,flightDisplayText} from './display.js';
+import {avionicsText} from './gtn750.js';
 const TYPE='skyhawk:cessna172s', OWNED='skyhawk:flight_camera';
 const states=new Map();
 const parked=new Set();
@@ -51,6 +52,7 @@ function stopFlightSounds(player) {
   }
 }
 function releasePilot(s) {
+  stopSoundHandles(s);
   if(!s?.pilotId) return;
   const player=world.getAllPlayers().find(p=>p.id===s.pilotId);
   if(player) restoreCamera(player);
@@ -71,32 +73,38 @@ function board(plane,player,s) {
   player.triggerEvent('skyhawk:seat_on');
   plane.triggerEvent('skyhawk:board');
   s.physicsActive=true;
-  player.sendMessage('§bC172S v2.8.5§r | W nose down / S nose up | A left / D right | Space+A/D rudder | 1–9 throttle | mouse orbit | Shift exit.');
+  player.sendMessage('§bC172S v2.8.10 · 750Xi GPS§r | W nose down / S nose up | A left / D right | Space+A/D rudder | 1–9 throttle | mouse orbit | Shift exit.');
   s.engineSoundAt=0; s.windSoundAt=0; s.engineRunning=false;
 }
+function stopSoundHandles(s) {
+  if(!s)return;
+  for(const key of ['engineHandle','windHandle']) {
+    try{s[key]?.stop();}catch{}
+    s[key]=undefined;
+  }
+  s.enginePower=undefined;s.windVolume=undefined;
+}
 function sounds(plane,pilot,s) {
-  const play=(id,options)=>pilot?pilot.playSound(id,options):plane.dimension.playSound(id,plane.location,options);
-  if(s.throttle>.02) {
-    if(!s.engineRunning) {
-      play('skyhawk.engine_start',{volume:.65,pitch:1});
-      s.engineRunning=true; s.engineSoundAt=ticks+24;
+  // Pilot audio is non-positional and retained as native loops. No timed restarts.
+  if(!pilot){stopSoundHandles(s);return;}
+  const power=s.throttle;
+  if(power>.02) {
+    const pitch=.8+power*.4,volume=.3+power*.5;
+    if(!s.engineHandle) {
+      s.engineHandle=pilot.playSound('skyhawk.engine',{volume,pitch,loopCount:-1});
+      s.enginePower=power;
+    } else if(s.enginePower!==power) {
+      s.engineHandle.setPitch(pitch);s.engineHandle.setVolume(volume);s.enginePower=power;
     }
-    if(ticks>=s.engineSoundAt) {
-      const rpmPitch=.68+s.throttle*.55;
-      play('skyhawk.engine',{volume:.3+s.throttle*.5,pitch:rpmPitch});
-      s.engineSoundAt=ticks+Math.max(8,Math.round(40/rpmPitch)-2);
-    }
-  } else {
-    if(s.engineRunning&&pilot) {
-      for(const id of ['skyhawk.engine','skyhawk.engine_start'])try {pilot.runCommand('stopsound @s '+id);}catch{}
-    }
-    s.engineRunning=false;
+  } else if(s.engineHandle) {
+    s.engineHandle.stop();s.engineHandle=undefined;s.enginePower=undefined;
   }
-  if(pilot && s.airspeed>12 && ticks>=s.windSoundAt) {
-    const pitch=.8+clamp(s.airspeed/100,0,.55);
-    pilot.playSound('skyhawk.wind',{volume:clamp((s.airspeed-12)/65,0,.7),pitch});
-    s.windSoundAt=ticks+Math.round(40/pitch)-2;
-  }
+  const windVolume=clamp((s.airspeed-12)/65,0,.25);
+  if(windVolume>0) {
+    if(!s.windHandle)s.windHandle=pilot.playSound('skyhawk.wind',{volume:windVolume,pitch:1,loopCount:-1});
+    else if(Math.abs(windVolume-(s.windVolume??0))>.01)s.windHandle.setVolume(windVolume);
+    s.windVolume=windVolume;
+  } else if(s.windHandle){s.windHandle.stop();s.windHandle=undefined;s.windVolume=undefined;}
 }
 system.runInterval(()=>{
   ticks++;
@@ -119,6 +127,7 @@ system.runInterval(()=>{
           if(plane.getDynamicProperty('skyhawk:attitude_ready')){
             s.pitch=plane.getProperty('skyhawk:pitch');s.bank=plane.getProperty('skyhawk:bank');
           }
+          s.fuelGallons=clamp(plane.getDynamicProperty('skyhawk:fuel_gallons')??53,0,53);
           s.takeoffY=plane.location.y; states.set(plane.id,s);
         }
         if(pilot) {
@@ -134,7 +143,10 @@ system.runInterval(()=>{
             rudder:rudderMode?-input.x:0,throttle:pilot.selectedSlotIndex/8,
             brake:onGround&&pilot.selectedSlotIndex===0};
         }
+        // Refueling is available only parked and unoccupied, so the stored tank is authoritative.
+        s.fuelGallons=clamp(plane.getDynamicProperty('skyhawk:fuel_gallons')??s.fuelGallons,0,53);
         stepFlight(s,controls,{onGround,altitude:plane.location.y-s.takeoffY});
+        plane.setDynamicProperty('skyhawk:fuel_gallons',s.fuelGallons);
         if(!pilot&&onGround&&s.airspeed<.5) {
           plane.triggerEvent('skyhawk:park');parked.add(plane.id);states.delete(plane.id);continue;
         }
@@ -156,7 +168,8 @@ system.runInterval(()=>{
             // Refresh a bounded controller so loading/rejoining cannot leave a stale skin pose.
             pilot.playAnimation('animation.skyhawk.pilot_seated_v284',{controller:'skyhawk_pilot_pose',blendOutTime:0,stopExpression:"!q.property('skyhawk:seated')"});
             const hidden=pilot.getDynamicProperty('skyhawk:g5_hidden')===true;
-            const payload=hidden?'':flightDisplayText(s,plane.location);
+            // Keep the original 77-character G5 protocol intact for both panels.
+            const payload=(hidden?'G5OFF'+ ' '.repeat(72):flightDisplayText(s,plane.location))+avionicsText(plane,ticks,s);
             // Refresh unchanged snapshots only to keep their three-second lifetime alive.
             if(payload!==s.lastHud||ticks-(s.lastHudTick??-100)>=40){
               if(hidden)stopFlightDisplay(pilot);else startFlightDisplay(pilot);

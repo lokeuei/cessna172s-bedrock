@@ -1,15 +1,20 @@
-CESSNA 172S SKYHAWK v2.8.5 - Minecraft Bedrock
+CESSNA 172S SKYHAWK v2.8.10 - Minecraft Bedrock - 750Xi GPS
 
 INSTALL / SHARE
-Open Cessna172S-V2.8.5-ALL-IN-ONE.mcaddon. It contains BOTH the behavior
+Open Cessna172S-V2.8.10-ALL-IN-ONE.mcaddon. It contains BOTH the behavior
 pack and resource pack, with matching dependency UUIDs and versions.
-Enable both v2.8.5 packs in the world's settings and deactivate older Cessna
+Enable both v2.8.10 - 750Xi GPS packs in the world's settings and deactivate older Cessna
 packs. Fully close and reopen Minecraft if it continues to show cached UI.
 Requires Minecraft Bedrock 1.26.60+. The server and server-ui modules are
 provided by Minecraft; no additional downloaded add-on is required.
 
+750Xi GPS
+Board the Cessna to see the 750Xi on the right. Use Flight Toolkit > Garmin
+750Xi for map zoom (1-30 m ring), COM/NAV tuning and swap, squawk and IDENT.
+
 FLIGHT TOOLKIT
-Players receive the toolkit on their first join. Creative inventory includes
+Players receive the toolkit on joining; a missing toolkit is replaced within five
+seconds. Select it and right-click > Garmin 750Xi for avionics. Creative inventory includes
 the aircraft spawn egg. Use the toolkit for spawning, airport operations,
 aircraft reset, recovery, and toggling the G5 overlay.
 W/S elevator; A/D roll; Space+A/D rudder; hotbar slots 1-9 throttle;
@@ -45,3 +50,6 @@ First deactivate the old pack in any world or Global Resources that uses it.
 Go to Settings > Storage, expand Resource Packs or Behavior Packs, select
 the unwanted old Cessna entry, and choose Delete. Keep the matching current
 behavior/resource pair. Back up worlds before removing packs they require.
+
+Fuel: 53 usable US gallons; 9 gal/hour at 65% power, proportional elsewhere. Fuel persists per aircraft. Park and exit, then use Refuel aircraft in the toolkit.
+Night navigation lamps: red left, green right, white rear tail. Red upper tail beacon blinks day and night. Longer, steadier engine audio.

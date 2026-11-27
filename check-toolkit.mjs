@@ -5,7 +5,7 @@ const source=fs.readFileSync('cessna172s/behavior_packs/skyhawk/scripts/toolkit.
 let use,join,retry,selection=6,confirmation=0,builds=0,resets=0,homes=0,recoveries=0,spawns=0;
 const properties=new Map(),items=[],messages=[];
 let full=false,otherPilot=false;
-const plane={isOnGround:true,getComponent:()=>({getRiders:()=>otherPilot?[{id:'other'}]:[]}),setRotation:()=>{}};
+const plane={isOnGround:true,getComponent:()=>({getRiders:()=>otherPilot?[{id:'other'}]:[]}),setRotation:()=>{},setDynamicProperty:(k,v)=>properties.set(k,v)};
 const dimension={id:'minecraft:overworld',getEntities:()=>[plane],getBlock:()=>({isAir:true}),spawnEntity:()=>{spawns++;return plane;}};
 const player={id:'pilot',dimension,location:{x:0,y:64,z:0},getRotation:()=>({y:0}),getViewDirection:()=>({x:0,y:0,z:1}),
  getDynamicProperty:key=>properties.get(key),setDynamicProperty:(k,v)=>properties.set(k,v),sendMessage:m=>messages.push(m),teleport:()=>{},
@@ -22,7 +22,7 @@ vm.runInNewContext(source+'\nregisterFlightToolkit(()=>{},recover);',context);
 full=true;join({player,initialSpawn:true});assert.equal(properties.size,0);
 full=false;retry();assert.equal(items.length,1);assert.equal(properties.get('skyhawk:toolkit_received'),true);
 join({player,initialSpawn:true});retry();assert.equal(items.length,1);
-items.length=0;join({player,initialSpawn:false});assert.equal(items.length,0);
+items.length=0;retry();assert.equal(items.length,1,'a lost toolkit must be replaced despite the received flag');retry();assert.equal(items.length,1,'replacement must not duplicate an existing toolkit');
 console.log('PASS first-join delivery retries full inventory, persists success and avoids reconnect/respawn duplicates');
 async function choose(value){selection=value;use({source:player,itemStack:{typeId:'skyhawk:flight_toolkit'}});await new Promise(r=>setImmediate(r));}
 await choose(0);assert.equal(spawns,1);
@@ -38,4 +38,8 @@ const client=JSON.parse(fs.readFileSync('cessna172s/resource_packs/skyhawk/entit
 assert.ok(client.description.spawn_egg);
 console.log('PASS Creative spawn egg enabled with resource definition');
 
+await choose(6);assert.equal(properties.get('skyhawk:fuel_gallons'),undefined,'airborne refuel blocked');
+plane.isOnGround=true;await choose(6);assert.equal(properties.get('skyhawk:fuel_gallons'),53);
+properties.delete('skyhawk:fuel_gallons');otherPilot=true;await choose(6);assert(!properties.has('skyhawk:fuel_gallons'));otherPilot=false;
+console.log('PASS parked refueling and airborne/occupied rejection');
 await choose(5);assert.equal(properties.get('skyhawk:g5_hidden'),true);await choose(5);assert.equal(properties.get('skyhawk:g5_hidden'),false);console.log('PASS per-player G5 performance comparison switch');

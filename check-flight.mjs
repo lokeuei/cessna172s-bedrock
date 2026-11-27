@@ -5,6 +5,19 @@ const flight=await import('./cessna172s/behavior_packs/skyhawk/scripts/flight.js
 const motion=await import('./cessna172s/behavior_packs/skyhawk/scripts/motion.js');
 const {createFlightState,stepFlight,axes,length,DT}=flight;
 let cases=0;
+testFuel();
+function testFuel(){
+ const s=createFlightState();
+ for(let i=0;i<72000;i++)stepFlight(s,{throttle:.65},{onGround:true});
+ assert(Math.abs(s.fuelGallons-44)<1e-8,'one real hour at 65% burns exactly nine gallons');
+ assert.equal(s.fuelFlowGph,9);
+ const empty=createFlightState();empty.fuelGallons=0;
+ stepFlight(empty,{throttle:1},{onGround:true});
+ assert.equal(empty.throttle,0);assert.equal(empty.airspeed,0);
+ const idle=createFlightState();stepFlight(idle,{throttle:0},{onGround:true});assert.equal(idle.fuelGallons,53);
+ console.log('PASS full tank, calibrated fuel burn, idle and fuel exhaustion');
+}
+
 function test(name,fn){fn();cases++;console.log('PASS '+name);}
 test('body axes remain orthonormal through bank/pitch/yaw',()=>{
  const s={yaw:63,pitch:21,bank:47},a=axes(s);
@@ -98,7 +111,7 @@ function host(){
   getRotation:()=>look,setRotation:r=>look={...r},sendMessage:()=>{},playAnimation:(...args)=>animations.push(args),triggerEvent:()=>{},
   getDynamicProperty:k=>dynamic.get(k),setDynamicProperty:(k,v)=>v===undefined?dynamic.delete(k):dynamic.set(k,v),
   camera:{setCamera:(...args)=>cameraCalls.push(args),clear:()=>cameraCalls.push('clear')},
-  playSound:(...args)=>sounds.push(args),onScreenDisplay:{setActionBar:()=>{}}};players.push(pilot);
+  playSound:(...args)=>{const calls=[];sounds.push(args);args.handle={calls,stop:()=>calls.push(['stop']),setPitch:v=>calls.push(['pitch',v]),setVolume:v=>calls.push(['volume',v])};return args.handle;},onScreenDisplay:{setActionBar:()=>{}}};players.push(pilot);
  const dimension={getEntities:()=>exists?[plane]:[],getBlockFromRay:()=>undefined,playSound:(...args)=>sounds.push(args)};
  const plane={id:'plane',get location(){return location;},dimension,isOnGround:true,
   getComponent:()=>({getRiders:()=>mounted?[pilot]:[]}),getRotation:()=>rotation,
@@ -107,7 +120,7 @@ function host(){
   setRotation:r=>rotation={...r},applyImpulse:v=>{for(const k of ['x','y','z'])velocity[k]+=v[k];}};
  const world={getAllPlayers:()=>players,getDimension:id=>id==='overworld'?dimension:{getEntities:()=>[]}};
  const source=fs.readFileSync('cessna172s/behavior_packs/skyhawk/scripts/main.js','utf8').replace(/^import[^\n]+\n/gm,'');
- vm.runInNewContext(source,{...flight,...motion,startFlightDisplay:()=>{},stopFlightDisplay:()=>{},flightDisplayText:()=>'',ensureAirportHome:()=>{},registerAirportControls:()=>{},registerFlightToolkit:()=>{},world,system:{runInterval:fn=>tick=fn},InputButton:{Jump:'Jump'},ButtonState:{Pressed:'Pressed'},InputPermissionCategory:{LateralMovement:4,Jump:6},console:{warn:m=>errors.push(m),log:()=>{}}});
+ vm.runInNewContext(source,{...flight,...motion,startFlightDisplay:()=>{},stopFlightDisplay:()=>{},flightDisplayText:()=>'',avionicsText:()=>'',ensureAirportHome:()=>{},registerAirportControls:()=>{},registerFlightToolkit:()=>{},world,system:{runInterval:fn=>tick=fn},InputButton:{Jump:'Jump'},ButtonState:{Pressed:'Pressed'},InputPermissionCategory:{LateralMovement:4,Jump:6},console:{warn:m=>errors.push(m),log:()=>{}}});
  return {pilot,plane,pilotProperties,dynamic,cameraCalls,animations,properties,errors,sounds,players,permissions,
   tick(){tick();location={x:location.x+velocity.x,y:location.y+velocity.y,z:location.z+velocity.z};},
   set mounted(v){mounted=v;},set exists(v){exists=v;},set jump(v){jump=v;},set input(v){input=v;},set look(v){look=v;}};
@@ -221,10 +234,22 @@ test('A/D rolls while Space+A/D yaws, W/S drives inverted elevator',()=>{
  const b=host();b.tick();b.plane.isOnGround=false;b.pilot.selectedSlotIndex=8;b.input={x:-1,y:0};b.jump=true;
  for(let i=0;i<200;i++)b.tick();assert(b.properties['skyhawk:yaw']!==0);assert.equal(b.errors.length,0);
 });
-test('engine start and engine/wind sound events are wired to power and speed',()=>{
+test('engine audio remains one native loop, updates power in place and stops on exit',()=>{
  const h=host();h.tick();h.pilot.selectedSlotIndex=8;
  for(let i=0;i<450;i++)h.tick();
- for(const event of ['skyhawk.engine_start','skyhawk.engine','skyhawk.wind'])assert(h.sounds.some(v=>v[0]===event),event);
+ const engines=h.sounds.filter(v=>v[0]==='skyhawk.engine');assert.equal(engines.length,1);
+ assert.equal(engines[0][1].loopCount,-1);assert(!h.sounds.some(v=>v[0]==='skyhawk.engine_start'));
+ assert(h.sounds.some(v=>v[0]==='skyhawk.wind'));
+ h.pilot.selectedSlotIndex=4;h.tick();assert(engines[0].handle.calls.some(v=>v[0]==='pitch'));
+ assert.equal(h.sounds.filter(v=>v[0]==='skyhawk.engine').length,1);
+ h.mounted=false;h.tick();assert(engines[0].handle.calls.some(v=>v[0]==='stop'));
  assert.equal(h.errors.length,0);
+});
+
+test('fuel survives state recreation on parking and boarding',()=>{
+ const h=host();h.pilot.selectedSlotIndex=8;for(let i=0;i<40;i++)h.tick();
+ const burned=h.plane.getDynamicProperty('skyhawk:fuel_gallons');assert(burned<53);
+ h.mounted=false;h.tick();h.mounted=true;h.pilot.selectedSlotIndex=0;h.tick();
+ assert.equal(h.plane.getDynamicProperty('skyhawk:fuel_gallons'),burned);
 });
 console.log(`${cases} flight, camera, input and sound checks passed. Host physics/rendering/audio require Minecraft verification.`);

@@ -1,6 +1,9 @@
 // Deterministic 20 Hz point-mass aerodynamics. SI units internally, blocks = metres.
 // This is a C172-inspired game model, not validated aircraft performance data.
 export const DT = 0.05;
+export const FUEL_CAPACITY = 53;
+// Real elapsed simulation hours; proportional power approximation, 9 gph at 65%.
+export const fuelFlow = power => 9 * clamp(power,0,1) / 0.65;
 export const AIRCRAFT = Object.freeze({ mass: 1100, wingArea: 16.2, gravity: 9.81,
   enginePower: 134000, propEfficiency: 0.76, maxThrust: 2650, maxSpeed: 90 });
 export const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -43,7 +46,7 @@ function publishAngles(s){
 
 export function createFlightState(yaw=0,velocity={x:0,y:0,z:0}) {
   return {yaw,pitch:0,bank:0,pitchRate:0,rollRate:0,yawRate:0,velocity:{...velocity},
-    throttle:0,airspeed:length(velocity),aoa:0,stall:false,verticalSpeed:velocity.y,
+    fuelGallons:FUEL_CAPACITY,fuelFlowGph:0,throttle:0,airspeed:length(velocity),aoa:0,stall:false,verticalSpeed:velocity.y,
     lift:0,loadFactor:0,groundSpeed:0,onGround:true,braking:false,pitchTravel:0};
 }
 
@@ -59,6 +62,13 @@ export function stepFlight(s,controls,environment={}) {
   const aileron=clamp(controls.roll??0,-1,1); // positive = right bank
   const rudder=clamp(controls.rudder??0,-1,1);
   s.throttle=clamp(controls.throttle??s.throttle,0,1);
+  s.fuelGallons=clamp(s.fuelGallons??FUEL_CAPACITY,0,FUEL_CAPACITY);
+  const requestedFlow=fuelFlow(s.throttle);
+  const requestedFuel=requestedFlow*dt/3600;
+  const delivered=requestedFuel>0?Math.min(1,s.fuelGallons/requestedFuel):1;
+  s.fuelGallons=Math.max(0,s.fuelGallons-requestedFuel);
+  s.throttle*=delivered;
+  s.fuelFlowGph=requestedFlow*delivered;
   s.braking=!!controls.brake;
 
   // Control input sets angular rate, not attitude. Releasing it does not auto-level.

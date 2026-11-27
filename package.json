@@ -1,12 +1,13 @@
 {
   "name": "cessna172s-bedrock",
-  "version": "2.8.5",
+  "version": "2.8.10",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node check-flight.mjs && node check-toolkit.mjs && node check-airport-display.mjs",
+    "test": "node check-flight.mjs && node check-toolkit.mjs && node check-airport-display.mjs && node check-gtn750.mjs",
     "package": "pwsh -NoProfile -File scripts/package.ps1",
     "assets:g5": "node generate-g5-assets.mjs",
+    "assets:gtn750": "node generate-gtn750-assets.mjs",
     "assets:audio": "node generate-plane-sounds.mjs"
   },
   "dependencies": {

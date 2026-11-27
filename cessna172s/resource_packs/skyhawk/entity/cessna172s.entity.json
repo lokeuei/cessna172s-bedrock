@@ -4,16 +4,25 @@
     "description": {
       "identifier": "skyhawk:cessna172s",
       "materials": {
-        "default": "entity_alphatest"
+        "default": "entity_alphatest",
+        "lights": "entity_emissive"
       },
       "textures": {
-        "default": "textures/entity/cessna172s"
+        "default": "textures/entity/cessna172s",
+        "light_red": "textures/entity/cessna172s_light_red",
+        "light_green": "textures/entity/cessna172s_light_green",
+        "light_white": "textures/entity/cessna172s_light_white"
       },
       "geometry": {
-        "default": "geometry.cessna172s_v284"
+        "default": "geometry.cessna172s_v284",
+        "lights": "geometry.skyhawk.lights"
       },
       "render_controllers": [
-        "controller.render.skyhawk.cessna172s"
+        "controller.render.skyhawk.cessna172s",
+        "controller.render.skyhawk.nav_left",
+        "controller.render.skyhawk.nav_right",
+        "controller.render.skyhawk.nav_tail",
+        "controller.render.skyhawk.beacon"
       ],
       "spawn_egg": {
         "base_color": "#E9EDF0",

@@ -2,12 +2,12 @@ import {world,system,ItemStack} from '@minecraft/server';
 import {ActionFormData,MessageFormData} from '@minecraft/server-ui';
 import {saveAirportHome,resetAircraft} from './airport.js';
 import {buildRunway} from './runway.js';
+import {showAvionics} from './gtn750.js';
 
 const ITEM='skyhawk:flight_toolkit',PLANE='skyhawk:cessna172s';
 const RECEIVED='skyhawk:toolkit_received',open=new Set();
 const tell=(p,message)=>p.sendMessage('§b[Flight Toolkit]§r '+message);
 function deliver(player){
-  if(player.getDynamicProperty(RECEIVED))return;
   const inventory=player.getComponent('minecraft:inventory')?.container;
   if(!inventory)return;
   for(let slot=0;slot<inventory.size;slot++)if(inventory.getItem(slot)?.typeId===ITEM){
@@ -17,7 +17,7 @@ function deliver(player){
   const remaining=inventory.addItem(new ItemStack(ITEM,1));
   if(remaining)return;
   player.setDynamicProperty(RECEIVED,true);
-  tell(player,'Your Flight Toolkit is ready! Hold it and use it to open the menu.');
+  tell(player,'Your Flight Toolkit is ready! Hold it and use it to open the menu. A missing toolkit is replaced automatically.');
 }
 function nearbyPlane(player){
   const ridden=player.getComponent('minecraft:riding')?.entityRidingOn;
@@ -54,13 +54,14 @@ export function registerFlightToolkit(onReset,recover){
         .button('Spawn aircraft').button('Build runway').button('Reset aircraft')
         .button('Set home').button('Recover controls')
         .button(player.getDynamicProperty('skyhawk:g5_hidden')?'Turn G5 display on':'Turn G5 display off')
-        .button('Close').show(player);
+        .button('Refuel aircraft (53 gal)').button('Garmin 750Xi: Map / Radios / XPDR').button('Close').show(player);
       if(response.canceled){
         if(response.cancelationReason==='UserBusy')tell(player,'Close other screens, then use the toolkit again.');
         return;
       }
       switch(response.selection){
         case 0:spawnAircraft(player);break;
+        case 7:await showAvionics(player,nearbyPlane(player));break;
         case 1:{
           requireOnFoot(player);
           if(player.dimension.id!=='minecraft:overworld')throw Error('Build the runway in the Overworld.');
@@ -81,6 +82,12 @@ export function registerFlightToolkit(onReset,recover){
           saveAirportHome(plane);tell(player,'Home saved. Reset aircraft will return here.');break;
         }
         case 4:recover(player);tell(player,'Camera and controls restored.');break;
+        case 6:{
+          const plane=nearbyPlane(player);
+          if(!plane.isOnGround||plane.getComponent('minecraft:rideable').getRiders().length)throw Error('Exit and park the aircraft before refueling.');
+          plane.setDynamicProperty('skyhawk:fuel_gallons',53);
+          tell(player,'Usable fuel refilled to 53 gallons.');break;
+        }
         case 5:{
           const hidden=player.getDynamicProperty('skyhawk:g5_hidden')!==true;
           player.setDynamicProperty('skyhawk:g5_hidden',hidden);

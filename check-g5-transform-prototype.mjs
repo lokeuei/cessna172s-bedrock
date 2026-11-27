@@ -9,7 +9,7 @@ const decode=(p,start)=>(Number(p.slice(start,start+7))-500000)/100;
 let cases=0;
 for(const pitch of [-90,-45,0,45,90])for(const bank of [-180,-95,-40,0,40,95,180])for(const speed of [0,50,200])for(const altitude of [-1000,0,720,20000]){
  const p=context.flightDisplayText({pitch,bank,airspeed:speed/1.94384,groundSpeed:20,verticalSpeed:0,throttle:.8,yaw:0},{y:altitude/3.28084});
- assert.equal(p.length,72);assert.equal(p.slice(0,5),'G5T1|');
+ assert.equal(p.length,77);assert.equal(p.slice(0,5),'G5T1|');
  assert(fs.existsSync(root+'resource_packs/skyhawk/textures/ui/skyhawk/g5/roll_'+Number(p.slice(5,7))+'.png'));
  assert(Math.abs(decode(p,21)+(200-speed)*3.6*.49)<.011);
  assert(Math.abs(decode(p,28)+(20000-altitude)*.18*.49)<.011);
@@ -31,7 +31,7 @@ function walk(c){count++;assert(!c.factory,'only one outer telemetry snapshot fa
  if(c.use_anchored_offset)moving.push(c);
  for(const child of c.controls??[])Object.values(child).forEach(walk);
 }walk(instrument);
-assert.equal(count,20);assert.equal(moving.length,3);
+assert.equal(count,21);assert.equal(moving.length,3);
 for(const c of moving){
  const bindings=c.bindings.map(b=>b.source_property_name).join('\n');
  assert(bindings.includes('(0 + #y_text)'),'parse fixed-width string before arithmetic');
@@ -57,7 +57,7 @@ const main=fs.readFileSync(root+'behavior_packs/skyhawk/scripts/main.js','utf8')
 assert(main.includes("if(key==='yaw')plane.setRotation({x:0,y:value})"),'native seat must turn with visual heading');
 assert(!main.includes('seat probe')&&!main.includes('Temporary stationary'),'diagnostic overrides must not ship');
 for(const kind of ['behavior','resource']){
- const m=JSON.parse(fs.readFileSync(root+kind+'_packs/skyhawk/manifest.json'));assert.deepEqual(m.header.version,[2,8,5]);
+ const m=JSON.parse(fs.readFileSync(root+kind+'_packs/skyhawk/manifest.json'));assert.deepEqual(m.header.version,JSON.parse(fs.readFileSync('package.json')).version.split('.').map(Number));
  for(const dep of m.dependencies??[])if(dep.uuid){
   const other=JSON.parse(fs.readFileSync(root+(kind==='behavior'?'resource':'behavior')+'_packs/skyhawk/manifest.json'));
   assert.equal(dep.uuid,other.header.uuid);assert.deepEqual(dep.version,other.header.version);
