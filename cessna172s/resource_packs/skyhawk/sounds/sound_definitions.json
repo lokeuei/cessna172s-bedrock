@@ -33,6 +33,17 @@
           "volume": 1
         }
       ]
+    },
+    "skyhawk.stall_horn": {
+      "category": "neutral",
+      "sounds": [
+        {
+          "name": "sounds/skyhawk/stall_horn",
+          "stream": false,
+          "is3D": false,
+          "volume": 1
+        }
+      ]
     }
   }
 }

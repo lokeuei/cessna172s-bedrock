@@ -24,7 +24,8 @@ wav('engine_start',1.4,t=>{
 // Periodic broadband wind, fixed gain and pitch; no rhythmic whooshing envelope.
 const windPartials=Array.from({length:96},(_,i)=>({f:180+i*37,phase:noise()*Math.PI}));
 wav('wind',2,t=>windPartials.reduce((sum,p)=>sum+Math.sin(tau*p.f*t+p.phase),0)*.028,0);
+wav('stall_horn',1,t=>.55*Math.sin(tau*1500*t)+.18*Math.sin(tau*3000*t),0);
 const sound_definitions={};
-for(const name of ['engine','engine_start','wind'])sound_definitions[`skyhawk.${name}`]={category:'neutral',sounds:[{name:`sounds/skyhawk/${name}`,stream:false,is3D:false,volume:1}]};
+for(const name of ['engine','engine_start','wind','stall_horn'])sound_definitions[`skyhawk.${name}`]={category:'neutral',sounds:[{name:`sounds/skyhawk/${name}`,stream:false,is3D:false,volume:1}]};
 fs.writeFileSync(new URL('sounds/sound_definitions.json',base),JSON.stringify({format_version:'1.14.0',sound_definitions},null,2)+'\n');
-console.log('Generated 3 mono PCM engine/propeller and wind sound effects.');
+console.log('Generated 4 mono PCM engine/propeller and wind sound effects.');

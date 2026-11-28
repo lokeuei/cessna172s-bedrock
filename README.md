@@ -1,6 +1,6 @@
 # Cessna 172S for Minecraft Bedrock
 
-A flyable Cessna 172S Skyhawk add-on with keyboard flight controls, a readable G5 screen overlay, mouse orbit, and an in-game Flight Toolkit. Current local build: **v2.8.10 — 750Xi GPS**.
+A flyable Cessna 172S Skyhawk add-on with keyboard flight controls, a readable G5 screen overlay, mouse orbit, and an in-game Flight Toolkit. Current local build: **v2.8.14 — 750Xi GPS**.
 
 **[Download the all-in-one add-on](https://github.com/lokeuei/cessna172s-bedrock/releases/latest)** · [Report an issue](https://github.com/lokeuei/cessna172s-bedrock/issues)
 
@@ -25,7 +25,7 @@ A flyable Cessna 172S Skyhawk add-on with keyboard flight controls, a readable G
 ## Install and share
 
 1. Use **Minecraft Bedrock 1.26.60 or newer**. This add-on is not for Java Edition.
-2. Open the local `dist/Cessna172S-V2.8.10-ALL-IN-ONE.mcaddon` with Minecraft. This build has not been published to Releases.
+2. Open the local `dist/Cessna172S-V2.8.14-ALL-IN-ONE.mcaddon` with Minecraft. This build has not been published to Releases.
 3. In your world's settings, activate **both** matching Cessna behavior and resource packs. Deactivate older Cessna versions in that world.
 4. Enable cheats for the command-based airport and recovery functions. Enter the world and use the Flight Toolkit.
 
@@ -61,9 +61,9 @@ The display uses **20 instrument controls**, reduced from the earlier 596-contro
 
 ### Garmin 750Xi overlay
 
-The right-hand 750Xi overlay has a north-up GPS terrain map, COM/NAV radio strip, and XPDR strip. The cyan aircraft stays in the center and turns with heading; the white ring marks the selected radius in meters (one Minecraft block = one meter). Terrain comes from the highest blocks in the actual loaded world. Colors distinguish water, sand, snow, trees, grass, dirt, lava, and stone/buildings; dark cells indicate unavailable terrain. This is a coarse 17 × 17 sampled map, refreshed in bounded sweeps (about 0.6 seconds), rather than Minecraft's native map-item renderer.
+The right-hand 750Xi overlay has a north-up GPS terrain map, COM/NAV radio strip, and XPDR strip. The cyan aircraft stays in the center and turns with heading; the white ring marks the selected radius in meters (one Minecraft block = one meter). Terrain comes from the highest blocks in the actual loaded world. Colors distinguish water, sand, snow, trees, grass, dirt, lava, and stone/buildings; dark cells indicate unavailable terrain. This is a 33 × 33 sampled map, refreshed incrementally on a world-aligned grid, rather than Minecraft's native map-item renderer.
 
-Use **Flight Toolkit → Garmin 750Xi: Map / Radios / XPDR** to zoom in/out by one meter, set any ring radius from **1–30 m**, tune COM/NAV standby frequencies, swap active/standby, enter a four-digit octal squawk, or activate IDENT for 18 seconds. Close the menu to resume the flight view. These actions use Bedrock forms; the HUD has no directly clickable touchscreen. G5 visibility is independent of the 750Xi.
+Use **Flight Toolkit → Garmin 750Xi: Map / Radios / XPDR** to zoom in/out by one meter, set any ring radius from **1–300 m**, tune COM/NAV standby frequencies, swap active/standby, enter a four-digit octal squawk, or activate IDENT for 18 seconds. Close the menu to resume the flight view. These actions use Bedrock forms; the HUD has no directly clickable touchscreen. G5 visibility is independent of the 750Xi.
 
 Radio and range settings are saved per aircraft. Both radios initially display **123.00 active / 122.75 standby** as requested. Those initial NAV values are fictional; subsequent NAV tuning enforces 108.00–117.95 MHz in 50 kHz steps. COM tuning uses 118.000–136.975 MHz in 25 kHz steps. Frequencies and XPDR are simulated instrument state and do not transmit radio or ATC traffic. The compact overlay, decimal frequencies, terrain/runway colors, toolkit restoration, zoom controls, and COM entry form were checked in-game at 2560 × 1440. Other GUI resolutions and multiplayer performance still need verification.
 
@@ -123,3 +123,25 @@ Swapped both wingtip lamp colors and painted wingtip UV islands at user request.
 ### 750Xi display corrections (v2.8.10)
 
 The 750Xi now fits within the G5 height. COM and NAV use separate bordered active/standby boxes, with green active frequencies, cyan COM standby, and white NAV standby. Numeric fields preserve decimal places and squawk leading zeroes. Terrain separates pavement, runway markings, water and land; liquid above the solid heightmap is included. Heading follows the simulated forward vector on the north-up map. Missing toolkits are automatically replaced within five seconds, including for players who received one in an earlier version. Select the toolkit and right-click, then choose Garmin 750Xi to open map/radio/transponder controls.
+
+### Cached terrain map (v2.8.11)
+
+The 33 × 33 map starts at a 300 m ring radius, covering about 825 × 825 m at 25 m sample spacing. Older aircraft adopt the new 300 m default once; subsequent range selections persist. Its on-screen size stays compact. As the aircraft crosses sample-grid boundaries, the map shifts opposite its movement and reuses overlapping world samples. A one-cell cardinal move needs 33 new samples, a diagonal move 65, instead of 1,089. The aircraft remains centered; the terrain position is quantized to the nearest sample grid (up to half a sample spacing).
+
+Sampling stays capped at 97 distinct world columns per HUD update. A fully loaded cold map fills in at most 12 updates (about 2.4 seconds at 20 TPS); usual one-cell movement fills exposed edges in one update (about 0.2 seconds). Stationary terrain is reused until its 60-second refresh deadline. Unavailable columns are blank and retry after one second. Cache entries expire off-screen and are capped at 4,096 per aircraft; zoom and dimension changes invalidate the cache. At low ranges, repeated samples of the same block share one query. The higher HUD control count can still affect client rendering; no frame-rate improvement is claimed.
+
+### Full-area terrain loading (v2.8.12)
+
+The map now fills outside the player’s simulation distance. A shared background worker requests one temporary Script API ticking area, samples requested columns when Minecraft confirms they are loaded, and releases the area before loading the next patch. It uses up to an 8 × 8 chunk patch, subdividing when pack capacity is lower, and never keeps the entire 825 m map ticking. Native temporary areas are scoped to this pack; no command ticking areas are created or removed.
+
+Foreground and background share the same 97-column budget per four world ticks. Cold-map loading depends on chunk generation and may take significantly longer than a cache-only refresh. MAP LOADING shows the filled percentage; MAP LOAD WAIT indicates unavailable loading capacity. Movement continues to reuse the existing cache. Requests expire after the pilot stops requesting terrain, with cancellation/timeout cleanup and late-promise cleanup. Regression checks reproduce a narrow natural ticking strip and verify complete coverage, cleanup, query limits, and reduced-capacity subdivision. Full 33 × 33 coverage at a 300 m ring and the loading indicator were verified in Minecraft 26.65 at 2560 × 1440. Frame-rate impact has not been measured.
+
+### Terrain color accuracy (v2.8.13)
+
+Aquatic blocks (kelp, seagrass, tall seagrass, and bubble columns) now map to the blue water surface instead of gray stone or green land. The same rule applies to aquatic plants immediately above the solid sea floor. Snow layers above grass are white, ice is pale blue, and wood/wooden roofs are brown rather than green foliage. Colored building blocks now use 16 separate dye-family colors. The palette has 26 entries, still encoded as one character per map cell.
+
+A regression fixture models rocky ocean columns, submerged kelp/seagrass, and one actual island: 1,088 tiles must be water blue and only the island may be green. Color tests cover the water block variants, snow cover, leaves/wood, ice, and 16 concrete/wool/carpet/terracotta/glass families, including their generated tile textures. At a 300 m ring the map still takes one point sample per 25 m grid spacing; it does not average a whole tile footprint. Colors are material approximations, without biome grass/water tint or custom resource-pack texture matching.
+
+### Go back to runway (v2.8.14)
+
+Choose **Flight Toolkit → Go back to runway**, or scroll to **Go back to runway** inside the Garmin 750Xi controls. This uses the existing aircraft reset: it loads the saved airport, returns you and the Cessna to the saved position and heading, levels pitch/bank, stops movement, and selects idle throttle. A seated pilot is re-seated automatically. The toolkit action uses your ridden Cessna or one within 16 blocks and rejects another pilot’s aircraft. Build runway saves the start automatically; for other airports, park there and choose Set home first.

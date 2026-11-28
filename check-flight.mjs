@@ -252,4 +252,52 @@ test('fuel survives state recreation on parking and boarding',()=>{
  h.mounted=false;h.tick();h.mounted=true;h.pilot.selectedSlotIndex=0;h.tick();
  assert.equal(h.plane.getDynamicProperty('skyhawk:fuel_gallons'),burned);
 });
+
+test('flaps extend gradually, add lift/drag, reduce stall speed and retract',()=>{
+ const clean=createFlightState(0,{x:0,y:0,z:30}),full=createFlightState(0,{x:0,y:0,z:30});full.flaps=30;
+ stepFlight(clean,{throttle:0});stepFlight(full,{throttle:0,flaps:30});
+ assert(full.lift>clean.lift);assert(full.drag>clean.drag);assert(full.velocity.z<clean.velocity.z);assert(full.velocity.y>clean.velocity.y);
+ const minimumSpeed=(flaps)=>{const st=createFlightState(0,{x:0,y:0,z:30});st.pitch=14;st.flaps=flaps;stepFlight(st,{flaps});return 30*Math.sqrt(1100*9.81/st.lift);};
+ assert(minimumSpeed(30)<minimumSpeed(0));
+ const moving=createFlightState();stepFlight(moving,{flaps:30},{onGround:true});assert(Math.abs(moving.flaps-.3)<1e-9);
+ for(let i=0;i<100;i++)stepFlight(moving,{flaps:30},{onGround:true});assert.equal(moving.flaps,30);
+ for(let i=0;i<101;i++)stepFlight(moving,{flaps:0},{onGround:true});assert.equal(moving.flaps,0);
+ const h=host();h.plane.setDynamicProperty('skyhawk:flap_target',20);h.tick();assert(h.plane.getDynamicProperty('skyhawk:flaps')>0);assert.equal(h.errors.length,0);
+});
+test('stall horn loops once and stops on recovery, ground and cleanup',()=>{
+ const source=fs.readFileSync('cessna172s/behavior_packs/skyhawk/scripts/main.js','utf8');
+ const audio=source.slice(source.indexOf('function stopSoundHandles'),source.indexOf('system.runInterval'));
+ const context={clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};vm.createContext(context);vm.runInContext(audio,context);
+ const calls=[];const pilot={playSound:(id,options)=>{calls.push([id,options]);return {stop:()=>calls.push('stop')};}};
+ const st={stall:true,onGround:false,throttle:0,airspeed:0};
+ context.sounds({},pilot,st);context.sounds({},pilot,st);assert.equal(calls.length,1);assert.equal(calls[0][0],'skyhawk.stall_horn');assert.equal(calls[0][1].loopCount,-1);
+ st.stall=false;context.sounds({},pilot,st);assert.equal(calls.at(-1),'stop');assert.equal(st.stallHandle,undefined);
+ st.stall=true;st.onGround=true;context.sounds({},pilot,st);assert.equal(calls.length,2);
+ st.onGround=false;context.sounds({},pilot,st);context.stopSoundHandles(st);assert.equal(calls.at(-1),'stop');assert.equal(st.stallHandle,undefined);
+ const defs=JSON.parse(fs.readFileSync('cessna172s/resource_packs/skyhawk/sounds/sound_definitions.json'));assert(defs.sound_definitions['skyhawk.stall_horn']);
+});
+test('flap shortcuts step once per press, clamp endpoints and suppress elevator',()=>{
+ const h=host();h.tick();h.jump=true;h.input={x:0,y:1};h.tick();
+ assert.equal(h.plane.getDynamicProperty('skyhawk:flap_target'),10);
+ for(let i=0;i<20;i++)h.tick();assert.equal(h.plane.getDynamicProperty('skyhawk:flap_target'),10);
+ for(let i=0;i<4;i++){h.input={x:0,y:0};h.tick();h.input={x:0,y:1};h.tick();}
+ assert.equal(h.plane.getDynamicProperty('skyhawk:flap_target'),30);
+ h.input={x:0,y:-1};h.tick();assert.equal(h.plane.getDynamicProperty('skyhawk:flap_target'),20);
+ for(let i=0;i<4;i++){h.input={x:0,y:0};h.tick();h.input={x:0,y:-1};h.tick();}
+ assert.equal(h.plane.getDynamicProperty('skyhawk:flap_target'),0);
+ assert.equal(h.properties['skyhawk:pitch'],0);assert.equal(h.errors.length,0);
+});
 console.log(`${cases} flight, camera, input and sound checks passed. Host physics/rendering/audio require Minecraft verification.`);
+
+test('inboard wing flaps hinge downward and track the simulated angle',()=>{
+ const geo=JSON.parse(fs.readFileSync('cessna172s/resource_packs/skyhawk/models/entity/cessna172s.geo.json'))['minecraft:geometry'][0];
+ const animation=JSON.parse(fs.readFileSync('cessna172s/resource_packs/skyhawk/animations/cessna172s.animation.json')).animations['animation.skyhawk.flight_v284'];
+ for(const name of ['flap_left','flap_right']){
+  const bone=geo.bones.find(b=>b.name===name),c=bone.cubes[0];assert.equal(bone.parent,'body');assert.equal(c.origin[2],bone.pivot[2]);
+  assert(Math.abs(c.origin[0]+c.size[0]/2)<70);
+  assert.equal(animation.bones[name].rotation[0],"-q.property('skyhawk:flaps')");
+  assert(Math.sin(-30*Math.PI/180)*c.size[2]<0,'trailing edge goes downward');
+ }
+ const h=host();h.plane.setDynamicProperty('skyhawk:flap_target',30);for(let i=0;i<40;i++)h.tick();
+ assert.equal(h.properties['skyhawk:flaps'],Math.round(h.plane.getDynamicProperty('skyhawk:flaps')));
+});

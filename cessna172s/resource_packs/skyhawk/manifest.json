@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Cessna 172S V2.8.10 - 750Xi GPS",
+    "name": "Cessna 172S V2.8.21 - 750Xi GPS",
     "description": "G5 and right-side 750Xi GPS terrain map, COM/NAV tuning, squawk and IDENT.",
     "uuid": "f2ec204a-bc64-4a21-8703-06b32708c30e",
     "version": [
       2,
       8,
-      10
+      21
     ],
     "min_engine_version": [
       1,
@@ -22,7 +22,7 @@
       "version": [
         2,
         8,
-        10
+        21
       ]
     }
   ],

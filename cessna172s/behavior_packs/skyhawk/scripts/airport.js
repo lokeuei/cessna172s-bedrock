@@ -9,6 +9,9 @@ function parseHome(value){
   if(typeof h.dimension==='string'&&['x','y','z'].every(k=>Number.isFinite(h.location?.[k]))&&Number.isFinite(h.yaw))return h;
  }catch{}
 }
+export function getAirportHome(plane){
+ return parseHome(plane.getDynamicProperty(HOME))??parseHome(world.getDynamicProperty(HOME));
+}
 export function saveAirportHome(plane){
  const h={dimension:plane.dimension.id,location:{...plane.location},yaw:plane.getDynamicProperty('skyhawk:attitude_ready') ? plane.getProperty('skyhawk:yaw') : plane.getRotation().y};
  plane.setDynamicProperty(HOME,JSON.stringify(h));world.setDynamicProperty(HOME,JSON.stringify(h));return h;
@@ -21,7 +24,7 @@ export function ensureAirportHome(plane){
 }
 export async function resetAircraft(plane,player,onReset=()=>{}){
  if(resetting.has(plane.id))return false;
- const home=parseHome(plane.getDynamicProperty(HOME))??parseHome(world.getDynamicProperty(HOME));
+ const home=getAirportHome(plane);
  if(!home)throw Error('No airport start saved. Park at the runway start and choose Set home in the Flight Toolkit.');
  const riders=plane.getComponent('minecraft:rideable');
  if(riders.getRiders().some(r=>r.typeId==='minecraft:player'&&r.id!==player?.id))throw Error('That plane has another pilot.');

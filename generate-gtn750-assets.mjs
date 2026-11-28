@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import {PNG} from 'pngjs';
 const root='cessna172s/resource_packs/skyhawk',dir=root+'/textures/ui/skyhawk/gtn750';
+const mapSize=33,cellSize=136/mapSize,ringRadius=12*cellSize;
 fs.mkdirSync(dir,{recursive:true});
 function raster(name,w,h,paint){
   const p=new PNG({width:w,height:h});
@@ -8,8 +9,9 @@ function raster(name,w,h,paint){
   const rect=(x,y,r,b,c)=>{for(let j=y;j<b;j++)for(let i=x;i<r;i++)dot(i,j,c);};
   paint(dot,rect);fs.writeFileSync(dir+'/'+name+'.png',PNG.sync.write(p));
 }
-const palette=[[27,33,43],[29,80,154],[203,182,116],[225,235,235],[30,91,49],[87,136,69],[126,94,63],[183,66,41],[139,141,140],[25,27,30],[245,245,231],[244,201,35],[76,80,84]];
-palette.forEach((c,i)=>raster('tile_'+i.toString(16),2,2,(d,r)=>r(0,0,2,2,c)));
+const palette=[[27,33,43],[29,80,154],[203,182,116],[225,235,235],[30,91,49],[87,136,69],[126,94,63],[183,66,41],[139,141,140],[25,27,30],[245,245,231],[244,201,35],[76,80,84],[173,204,225],
+ [174,49,43],[220,118,35],[173,65,171],[86,161,202],[119,180,47],[219,133,158],[31,125,139],[124,63,168],[48,68,155],[110,77,48],[69,97,41],[158,158,149]];
+palette.forEach((c,i)=>raster('tile_'+i.toString(36),2,2,(d,r)=>r(0,0,2,2,c)));
 raster('bezel',166,222,(d,r)=>{
  r(0,0,166,222,[22,24,27]);r(3,3,163,219,[57,61,66]);r(6,13,160,214,[5,9,15]);
  for(const x of [9,84]){
@@ -21,16 +23,26 @@ raster('bezel',166,222,(d,r)=>{
 raster('ring',136,136,(d)=>{
  for(let y=0;y<136;y++)for(let x=0;x<136;x++){
   const radius=Math.hypot(x-68,y-68);
-  if(Math.abs(radius-48)<.65)d(x,y,[242,244,229]);
+  if(Math.abs(radius-ringRadius)<.65)d(x,y,[242,244,229]);
  }
- for(let a=0;a<360;a+=30)for(let r=44;r<=48;r++)d(68+Math.sin(a*Math.PI/180)*r,68-Math.cos(a*Math.PI/180)*r,[255,255,255]);
+ for(let a=0;a<360;a+=30)for(let r=ringRadius-4;r<=ringRadius;r++)d(68+Math.sin(a*Math.PI/180)*r,68-Math.cos(a*Math.PI/180)*r,[255,255,255]);
 });
-for(let h=0;h<36;h++)raster('plane_'+String(h).padStart(2,'0'),20,20,d=>{
+for(let h=0;h<36;h++)raster('plane_h'+h.toString(36),20,20,d=>{
  const angle=h*10*Math.PI/180;
  for(let y=-8;y<=8;y++)for(let x=-8;x<=8;x++){
   // Pointed nose at north; swept wings and small tail identify the direction.
   if((Math.abs(x)<=1&&y>=-8&&y<=6)||(y>=-1&&y<=2&&Math.abs(x)<=7-Math.abs(y))||(y>=5&&y<=6&&Math.abs(x)<=3))
     d(10+x*Math.cos(angle)-y*Math.sin(angle),10+x*Math.sin(angle)+y*Math.cos(angle),[36,241,255]);
+ }
+});
+// North-up guidance ray, clipped to the map boundary; transparent when no destination exists.
+raster('runway_off',136,136,()=>{});
+for(let h=0;h<72;h++)raster('runway_b'+String(h).padStart(2,'0'),136,136,d=>{
+ const a=h*5*Math.PI/180,dx=Math.sin(a),dy=-Math.cos(a);
+ for(let r=0;r<97;r+=.25){
+  const x=68+dx*r,y=68+dy*r;
+  if(x<1||x>134||y<1||y>134)break;
+  d(x,y,[255,40,220]);
  }
 });
 const hudPath=root+'/ui/hud_screen.json',hud=JSON.parse(fs.readFileSync(hudPath,'utf8'));
@@ -59,13 +71,15 @@ label('nav_swap','↕',140,29,10,.5);
 label('nav_stby_label','STBY',87,36,30,.4);
 field('nav_standby',98,105,87,44,67,[1,1,1]);
 const tiles=[];
-for(let i=0;i<289;i++)tiles.push({['cell_'+i]:{type:'image',texture:'#texture',size:[8,8],offset:[i%17*8,Math.floor(i/17)*8],anchor_from:'top_left',anchor_to:'top_left',property_bag:{'#flight_data':'$actionbar_text'},bindings:[bind(slice(123+i,124+i),'#tile'),bind("('textures/ui/skyhawk/gtn750/tile_' + #tile)",'#texture')]}});
+for(let i=0;i<mapSize*mapSize;i++)tiles.push({['cell_'+i]:{type:'image',texture:'#texture',size:[cellSize,cellSize],offset:[i%mapSize*cellSize,Math.floor(i/mapSize)*cellSize],anchor_from:'top_left',anchor_to:'top_left',property_bag:{'#flight_data':'$actionbar_text'},bindings:[bind(slice(124+i,125+i),'#tile'),bind("('textures/ui/skyhawk/gtn750/tile_' + #tile)",'#texture')]}});
 at('map',{type:'panel',clips_children:true,controls:tiles},15,59,136,136,101);
+at('runway_guidance',{type:'image',texture:'#texture',property_bag:{'#flight_data':'$actionbar_text'},bindings:[bind(slice(1237,1240),'#bearing'),bind("('textures/ui/skyhawk/gtn750/runway_' + #bearing)",'#texture')]},15,59,136,136,103);
 at('range_ring',image('ring'),15,59,136,136,102);
-at('aircraft',{type:'image',texture:'#texture',property_bag:{'#flight_data':'$actionbar_text'},bindings:[bind(slice(121,123),'#heading'),bind("('textures/ui/skyhawk/gtn750/plane_' + #heading)",'#texture')]},73,117,20,20,104);
+at('aircraft',{type:'image',texture:'#texture',property_bag:{'#flight_data':'$actionbar_text'},bindings:[bind(slice(122,124),'#heading'),bind("('textures/ui/skyhawk/gtn750/plane_' + #heading)",'#texture')]},73,117,20,20,104);
 label('north','N',77,60,12,.6);
+field('map_loading',1213,1237,19,69,128,[1,1,1]);
 label('ring_caption','RING',19,182,25,.45);
-field('range',114,116,43,182,16,[1,1,1]);label('meters','m',59,182,10,.5);
+field('range',114,117,43,182,24,[1,1,1]);label('meters','m',69,182,10,.5);
 label('xpdr_label','XPDR',12,202,24,.45);
 field('squawk',105,109,37,201,33);
 field('ident',109,114,76,201,40);
@@ -74,7 +88,7 @@ label('hint','Toolkit: 750Xi controls',21,213,130,.45,[.65,.75,.85]);
 const scale=.65;
 function compact(items){for(const entry of items){const c=Object.values(entry)[0];for(const k of ['size','offset'])if(c[k])c[k]=c[k].map(n=>typeof n==='number'?+(n*scale).toFixed(3):n);if(c.font_scale_factor)c.font_scale_factor*=scale;if(c.controls)compact(c.controls);}}
 compact(controls);
-const panel={type:'panel',size:[166*scale,222*scale],anchor_from:'bottom_right',anchor_to:'bottom_right',offset:[-8,-8],property_bag:{'#flight_data':'$actionbar_text'},bindings:[bind(`(${slice(116,121)} = 'GTN1|')`,'#visible')],controls};
+const panel={type:'panel',size:[166*scale,222*scale],anchor_from:'bottom_right',anchor_to:'bottom_right',offset:[-8,-8],property_bag:{'#flight_data':'$actionbar_text'},bindings:[bind(`(${slice(117,122)} = 'GTN2|')`,'#visible')],controls};
 const list=hud.hud_actionbar_text.controls;
 const old=list.findIndex(c=>c.gtn750);if(old>=0)list.splice(old,1);
 list.push({gtn750:panel});

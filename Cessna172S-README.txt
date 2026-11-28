@@ -1,16 +1,16 @@
-CESSNA 172S SKYHAWK v2.8.10 - Minecraft Bedrock - 750Xi GPS
+CESSNA 172S SKYHAWK v2.8.21 - Minecraft Bedrock - 750Xi GPS
 
 INSTALL / SHARE
-Open Cessna172S-V2.8.10-ALL-IN-ONE.mcaddon. It contains BOTH the behavior
+Open Cessna172S-V2.8.21-ALL-IN-ONE.mcaddon. It contains BOTH the behavior
 pack and resource pack, with matching dependency UUIDs and versions.
-Enable both v2.8.10 - 750Xi GPS packs in the world's settings and deactivate older Cessna
+Enable both v2.8.21 - 750Xi GPS packs in the world's settings and deactivate older Cessna
 packs. Fully close and reopen Minecraft if it continues to show cached UI.
 Requires Minecraft Bedrock 1.26.60+. The server and server-ui modules are
 provided by Minecraft; no additional downloaded add-on is required.
 
 750Xi GPS
 Board the Cessna to see the 750Xi on the right. Use Flight Toolkit > Garmin
-750Xi for map zoom (1-30 m ring), COM/NAV tuning and swap, squawk and IDENT.
+750Xi for map zoom (1-300 m ring), COM/NAV tuning and swap, squawk and IDENT.
 
 FLIGHT TOOLKIT
 Players receive the toolkit on joining; a missing toolkit is replaced within five
@@ -53,3 +53,13 @@ behavior/resource pair. Back up worlds before removing packs they require.
 
 Fuel: 53 usable US gallons; 9 gal/hour at 65% power, proportional elsewhere. Fuel persists per aircraft. Park and exit, then use Refuel aircraft in the toolkit.
 Night navigation lamps: red left, green right, white rear tail. Red upper tail beacon blinks day and night. Longer, steadier engine audio.
+
+### Runway lighting and guidance (v2.8.21)
+Newly built runways have flush edge lights every 8 blocks, centerline lights every 16 blocks, and lights across both ends. Existing runways must be rebuilt in a clear location to receive these lights.
+The 750Xi magenta line points from the aircraft toward the saved runway start, extending to the map edge even when the runway is outside the map. It updates as you fly. Build runway or Set home chooses the destination. The line hides within 2 blocks of arrival or in a different dimension.
+
+Flaps and stall horn (v2.8.21): Use Flight Toolkit > Flaps to select 0, 10, 20 or 30 degrees. Flaps move at 6 degrees per second and persist per aircraft. More flap increases lift and drag, lowers the minimum flying speed and reduces acceleration/climb. Retract for cruise. The horn sounds during airborne aerodynamic stalls and stops on recovery, landing or leaving the aircraft. The inboard wing flaps animate to the actual simulated angle.
+
+Flap keys (v2.8.21): While seated, hold Space and tap W to extend one 10-degree step, or tap S to retract one step (0/10/20/30). Release W/S before the next step. Pitch is suppressed while Space is held; Space+A/D remains rudder. Toolkit flap selection remains available.
+
+G5 and wing flaps (v2.8.21): Fuel and actual flap angle are now shown inside the G5 bottom row. Both inboard trailing-edge wing flaps hinge downward as the flaps extend and retract, matching the flight physics.

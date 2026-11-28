@@ -42,6 +42,15 @@
           ],
           "default": 0,
           "client_sync": true
+        },
+        "skyhawk:flaps": {
+          "type": "int",
+          "range": [
+            0,
+            30
+          ],
+          "default": 0,
+          "client_sync": true
         }
       }
     },

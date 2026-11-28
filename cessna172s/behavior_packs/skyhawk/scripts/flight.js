@@ -47,7 +47,7 @@ function publishAngles(s){
 export function createFlightState(yaw=0,velocity={x:0,y:0,z:0}) {
   return {yaw,pitch:0,bank:0,pitchRate:0,rollRate:0,yawRate:0,velocity:{...velocity},
     fuelGallons:FUEL_CAPACITY,fuelFlowGph:0,throttle:0,airspeed:length(velocity),aoa:0,stall:false,verticalSpeed:velocity.y,
-    lift:0,loadFactor:0,groundSpeed:0,onGround:true,braking:false,pitchTravel:0};
+    flaps:0,flapTarget:0,drag:0,lift:0,loadFactor:0,groundSpeed:0,onGround:true,braking:false,pitchTravel:0};
 }
 
 export function stepFlight(s,controls,environment={}) {
@@ -70,6 +70,9 @@ export function stepFlight(s,controls,environment={}) {
   s.throttle*=delivered;
   s.fuelFlowGph=requestedFlow*delivered;
   s.braking=!!controls.brake;
+  s.flapTarget=clamp(controls.flaps??s.flapTarget??0,0,30);
+  s.flaps=clamp((s.flaps??0)+clamp(s.flapTarget-(s.flaps??0),-6*dt,6*dt),0,30);
+  const flap=s.flaps/30;
 
   // Control input sets angular rate, not attitude. Releasing it does not auto-level.
   const pitchTarget=elevator*24*authority;
@@ -79,7 +82,7 @@ export function stepFlight(s,controls,environment={}) {
   if(grounded) {
     s.bank*=Math.exp(-8*dt); s.rollRate=0;
     // Main wheels hold the plane level until rotation speed; W lowers the nose.
-    if(speed<26) {s.pitch*=Math.exp(-5*dt);s.pitchRate=0;}
+    if(speed<26-4*flap) {s.pitch*=Math.exp(-5*dt);s.pitchRate=0;}
     else {s.pitch=clamp(s.pitch+s.pitchRate*dt,0,13);}
     s.yawRate+=(rudder*28*clamp(speed/8,0,1)-s.yawRate)*(1-Math.exp(-2.5*dt));
     s.yaw=wrap(s.yaw+s.yawRate*dt);s.attitude=eulerAxes(s);
@@ -103,11 +106,12 @@ export function stepFlight(s,controls,environment={}) {
   const density=1.225*Math.exp(-Math.max(-300,environment.altitude??0)/8500);
   const q=0.5*density*speed*speed;
   const absAoa=Math.abs(aoa);
-  let cl=clamp(0.24+5.0*rad(aoa),-1.35,1.55);
-  const stalled=absAoa>16 && speed>8;
-  if(stalled) cl*=clamp(1-(absAoa-16)/24,0.2,1);
+  let cl=clamp(0.24+0.65*flap+5.0*rad(aoa),-1.35,1.55+0.55*flap);
+  const criticalAoa=16-2*flap;
+  const stalled=absAoa>criticalAoa && speed>8;
+  if(stalled) cl*=clamp(1-(absAoa-criticalAoa)/24,0.2,1);
   // Profile + induced + separated-flow drag; high AoA costs energy.
-  const cd=0.032+0.055*cl*cl+(stalled?0.15*clamp((absAoa-16)/25,0,1):0);
+  const cd=0.032+0.11*flap*flap+0.025*flap+0.055*cl*cl+(stalled?0.15*clamp((absAoa-criticalAoa)/25,0,1):0);
   const lift=q*c.wingArea*cl;
   const liftDirection=unit(add(up,mul(vhat,-dot(up,vhat))));
   const thrust=Math.min(c.maxThrust,c.propEfficiency*c.enginePower/Math.max(speed,25))*s.throttle;
@@ -129,7 +133,8 @@ export function stepFlight(s,controls,environment={}) {
   const newSpeed=length(s.velocity);
   if(newSpeed>c.maxSpeed) s.velocity=mul(s.velocity,c.maxSpeed/newSpeed);
   // Loss of lift also produces a nose drop; reducing AoA allows recovery.
-  if(stalled&&!grounded) s.pitchRate-=Math.min(12,(absAoa-16)*0.5)*dt;
+  if(stalled&&!grounded) s.pitchRate-=Math.min(12,(absAoa-criticalAoa)*0.5)*dt;
+  s.drag=q*c.wingArea*cd;
   s.stall=stalled; s.lift=lift; s.loadFactor=lift/(c.mass*c.gravity);
   s.airspeed=length(s.velocity); s.groundSpeed=Math.hypot(s.velocity.x,s.velocity.z);
   s.verticalSpeed=s.velocity.y; s.onGround=grounded;

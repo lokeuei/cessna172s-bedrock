@@ -50,18 +50,28 @@ export function registerFlightToolkit(onReset,recover){
     open.add(player.id);
     try{
       const response=await new ActionFormData().title('Flight Toolkit')
-        .body('Choose an action. Reset and Set home use your aircraft or the nearest Cessna within 16 blocks.')
-        .button('Spawn aircraft').button('Build runway').button('Reset aircraft')
+        .body('Go back to runway returns you and your aircraft to its saved start, with throttle idle. Aircraft actions use your ridden Cessna or the nearest one within 16 blocks.')
+        .button('Spawn aircraft').button('Build runway').button('Go back to runway')
         .button('Set home').button('Recover controls')
         .button(player.getDynamicProperty('skyhawk:g5_hidden')?'Turn G5 display on':'Turn G5 display off')
-        .button('Refuel aircraft (53 gal)').button('Garmin 750Xi: Map / Radios / XPDR').button('Close').show(player);
+        .button('Refuel aircraft (53 gal)').button('Garmin 750Xi: Map / Radios / XPDR').button('Close').button('Flaps: 0 / 10 / 20 / 30 degrees').show(player);
       if(response.canceled){
         if(response.cancelationReason==='UserBusy')tell(player,'Close other screens, then use the toolkit again.');
         return;
       }
       switch(response.selection){
+        case 9:{
+          let plane=nearbyPlane(player);
+          const target=plane.getDynamicProperty('skyhawk:flap_target')??0;
+          const r=await new ActionFormData().title('Flaps').body('Selected '+target+'°. Extension/retraction takes time. Flaps add lift and drag for slower approaches; retract for cruise.').button('UP — 0°').button('10°').button('20°').button('FULL — 30°').show(player);
+          if(r.canceled)return;
+          plane=nearbyPlane(player);
+          if(![0,1,2,3].includes(r.selection))return;
+          plane.setDynamicProperty('skyhawk:flap_target',r.selection*10);
+          tell(player,'Flaps selected '+r.selection*10+'°.');break;
+        }
         case 0:spawnAircraft(player);break;
-        case 7:await showAvionics(player,nearbyPlane(player));break;
+        case 7:await showAvionics(player,nearbyPlane(player),onReset);break;
         case 1:{
           requireOnFoot(player);
           if(player.dimension.id!=='minecraft:overworld')throw Error('Build the runway in the Overworld.');
@@ -79,7 +89,7 @@ export function registerFlightToolkit(onReset,recover){
         case 3:{
           const plane=nearbyPlane(player);
           if(!plane.isOnGround)throw Error('Park on the runway before saving its start.');
-          saveAirportHome(plane);tell(player,'Home saved. Reset aircraft will return here.');break;
+          saveAirportHome(plane);tell(player,'Runway start saved. Go back to runway will return here.');break;
         }
         case 4:recover(player);tell(player,'Camera and controls restored.');break;
         case 6:{

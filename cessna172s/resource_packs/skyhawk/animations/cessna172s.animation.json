@@ -17,6 +17,20 @@
             0,
             "q.property('skyhawk:power') > 0 ? q.life_time * (1100 + q.property('skyhawk:power') * 16) : 0"
           ]
+        },
+        "flap_left": {
+          "rotation": [
+            "-q.property('skyhawk:flaps')",
+            0,
+            0
+          ]
+        },
+        "flap_right": {
+          "rotation": [
+            "-q.property('skyhawk:flaps')",
+            0,
+            0
+          ]
         }
       }
     }

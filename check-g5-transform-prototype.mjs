@@ -31,7 +31,7 @@ function walk(c){count++;assert(!c.factory,'only one outer telemetry snapshot fa
  if(c.use_anchored_offset)moving.push(c);
  for(const child of c.controls??[])Object.values(child).forEach(walk);
 }walk(instrument);
-assert.equal(count,21);assert.equal(moving.length,3);
+assert.equal(count,22);assert.equal(moving.length,3);
 for(const c of moving){
  const bindings=c.bindings.map(b=>b.source_property_name).join('\n');
  assert(bindings.includes('(0 + #y_text)'),'parse fixed-width string before arithmetic');
@@ -64,3 +64,8 @@ for(const kind of ['behavior','resource']){
  }
 }
 console.log(`PASS ${cases} telemetry/crop cases; ${count} G5 controls; heading/track/GS/VS; normalized float bindings; fixed hip and native heading; bundled dependencies`);
+
+for(const name of ['FUEL','FLAPS']){
+ const c=instrument.controls.find(x=>x[name])[name];
+ assert(c.offset[0]>=0&&c.offset[1]>=0&&c.offset[0]+c.size[0]<=instrument.size[0]&&c.offset[1]+c.size[1]<=instrument.size[1],name+' stays inside G5 bezel');
+}

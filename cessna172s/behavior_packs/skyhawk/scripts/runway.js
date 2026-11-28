@@ -47,7 +47,13 @@ export async function buildRunway(dimension,origin,notify=()=>{},onReady=()=>{})
     const threshold=start===0?a+12:b-12;
     for(const offset of [-8,-6,-4,4,6,8])command(`fill ${x+offset} ${y} ${threshold} ${x+offset} ${y} ${threshold+5} white_concrete`);
    }
-   for(let zz=a;zz<=b;zz+=32)for(const side of [-12,12])command(`setblock ${x+side} ${y} ${zz} sea_lantern`);
+   // Flush lights keep the taxi and takeoff surface clear.
+   for(let zz=a;zz<=b;zz+=16)command(`setblock ${x} ${y} ${zz} sea_lantern`);
+   if(start===0||start===length-64){
+    const end=start===0?a:b;
+    for(let xx=x-10;xx<=x+10;xx+=2)command(`setblock ${xx} ${y} ${end} sea_lantern`);
+   }
+   for(let zz=a;zz<=b;zz+=8)for(const side of [-12,12])command(`setblock ${x+side} ${y} ${zz} sea_lantern`);
   }
   // Reload the departure end before spawning and moving the pilot there.
   const zone=prefix+'departure';
